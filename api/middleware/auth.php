@@ -1,44 +1,54 @@
 <?php
-
-// ============================================================
-// middlewares/auth.php
-// Vérifie qu'un utilisateur est bien connecté
-// À appeler en haut de chaque route protégée
-// ============================================================
-
 class Auth {
 
-    public static function requireAuth(): void {
-        if (!isset($_SESSION['id_utilisateur'])) {
+    public static function getToken(): ?string {
+        $headers = getallheaders();
+        $auth = $headers['Authorization'] ?? $headers['authorization'] ?? '';
+        if (preg_match('/Bearer\s+(.+)/', $auth, $m)) {
+            return $m[1];
+        }
+        return null;
+    }
+
+    public static function requireAuth(): array {
+        $token = self::getToken();
+        if (!$token) {
             http_response_code(401);
-            echo json_encode([
-                'success' => false,
-                'message' => 'Non autorisé. Veuillez vous connecter.'
-            ]);
+            echo json_encode(['success' => false, 'message' => 'Token manquant.']);
             exit;
         }
+
+        $pdo = getDB();
+        $stmt = $pdo->prepare("
+            SELECT u.id_utilisateur, u.nom, u.prenom, r.libelle_role
+            FROM tokens t
+            JOIN utilisateur u ON u.id_utilisateur = t.id_utilisateur
+            JOIN role r ON r.id_role = u.id_role
+            WHERE t.token = ? AND t.expires_at > NOW()
+        ");
+        $stmt->execute([$token]);
+        $user = $stmt->fetch();
+
+        if (!$user) {
+            http_response_code(401);
+            echo json_encode(['success' => false, 'message' => 'Token invalide ou expiré.']);
+            exit;
+        }
+
+        return $user;
     }
 
-    public static function requireAdmin(): void {
-        self::requireAuth(); // d'abord vérifier qu'il est connecté
-
-        if ($_SESSION['role'] !== 'Administrateur') {
+    public static function requireAdmin(): array {
+        $user = self::requireAuth();
+        if ($user['libelle_role'] !== 'Administrateur') {
             http_response_code(403);
-            echo json_encode([
-                'success' => false,
-                'message' => 'Accès refusé. Droits administrateur requis.'
-            ]);
+            echo json_encode(['success' => false, 'message' => 'Accès refusé.']);
             exit;
         }
+        return $user;
     }
 
-    // Retourne les infos de l'utilisateur connecté depuis la session
     public static function getAuthUser(): array {
-        return [
-            'id_utilisateur' => $_SESSION['id_utilisateur'],
-            'nom'            => $_SESSION['nom'],
-            'prenom'         => $_SESSION['prenom'],
-            'role'           => $_SESSION['role'],
-        ];
+        return self::requireAuth();
     }
 }

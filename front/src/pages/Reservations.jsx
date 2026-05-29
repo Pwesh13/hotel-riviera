@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import Navbar from '../components/Navbar'
-
-const API_URL = import.meta.env.VITE_API_URL
+import { authFetch } from '../utils/fetchAuth'
 
 function Reservations() {
   const [reservations, setReservations] = useState([])
@@ -14,20 +13,11 @@ function Reservations() {
   const [filtreEtat, setFiltreEtat] = useState('')
   const [modeClient, setModeClient] = useState('existant')
   const [nouveauClient, setNouveauClient] = useState({ nom: '', prenom: '', email: '', telephone: '' })
-  const [form, setForm] = useState({
-    id_client: '',
-    id_chambre: '',
-    date_debut: '',
-    date_fin: '',
-    commentaire: ''
-  })
+  const [form, setForm] = useState({ id_client: '', id_chambre: '', date_debut: '', date_fin: '', commentaire: '' })
 
   const chargerReservations = () => {
-    const url = filtreEtat
-      ? `${API_URL}/reservations?etat=${filtreEtat}`
-      : `${API_URL}/reservations`
-
-    fetch(url, { credentials: 'include' })
+    const url = filtreEtat ? `/reservations?etat=${filtreEtat}` : '/reservations'
+    authFetch(url)
       .then(res => res.json())
       .then(data => {
         if (data.success) setReservations(data.data)
@@ -37,18 +27,16 @@ function Reservations() {
   }
 
   const chargerClients = () => {
-    fetch(`${API_URL}/clients`, { credentials: 'include' })
+    authFetch('/clients')
       .then(res => res.json())
       .then(data => { if (data.success) setClients(data.data) })
   }
 
-  useEffect(() => {
-    chargerReservations()
-  }, [filtreEtat])
+  useEffect(() => { chargerReservations() }, [filtreEtat])
 
   useEffect(() => {
     chargerClients()
-    fetch(`${API_URL}/chambres?statut=disponible`, { credentials: 'include' })
+    authFetch('/chambres?statut=disponible')
       .then(res => res.json())
       .then(data => { if (data.success) setChambres(data.data) })
   }, [])
@@ -61,30 +49,20 @@ function Reservations() {
     let id_client = form.id_client
 
     if (modeClient === 'nouveau') {
-      const resClient = await fetch(`${API_URL}/clients`, {
+      const resClient = await authFetch('/clients', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify(nouveauClient)
       })
       const dataClient = await resClient.json()
-
-      if (!dataClient.success) {
-        setFormErreur('Erreur client : ' + dataClient.message)
-        return
-      }
-
+      if (!dataClient.success) { setFormErreur('Erreur client : ' + dataClient.message); return }
       id_client = dataClient.data.id_client
       chargerClients()
     }
 
-    const res = await fetch(`${API_URL}/reservations`, {
+    const res = await authFetch('/reservations', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
       body: JSON.stringify({ ...form, id_client })
     })
-
     const data = await res.json()
 
     if (data.success) {
@@ -100,10 +78,8 @@ function Reservations() {
   }
 
   const changerEtat = async (id, etat) => {
-    const res = await fetch(`${API_URL}/reservations/${id}`, {
+    const res = await authFetch(`/reservations/${id}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
       body: JSON.stringify({ etat })
     })
     const data = await res.json()
@@ -113,8 +89,8 @@ function Reservations() {
 
   const couleurEtat = (etat) => {
     if (etat === 'confirmee') return '#22c55e'
-    if (etat === 'annulee')   return '#ef4444'
-    if (etat === 'terminee')  return '#6b7280'
+    if (etat === 'annulee') return '#ef4444'
+    if (etat === 'terminee') return '#6b7280'
     return '#f59e0b'
   }
 
@@ -127,21 +103,16 @@ function Reservations() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h1>Réservations ({reservations.length})</h1>
           <div style={{ display: 'flex', gap: 12 }}>
-            <select
-              value={filtreEtat}
-              onChange={e => setFiltreEtat(e.target.value)}
-              style={{ padding: '8px 12px', borderRadius: 4, border: '1px solid #ddd' }}
-            >
+            <select value={filtreEtat} onChange={e => setFiltreEtat(e.target.value)}
+              style={{ padding: '8px 12px', borderRadius: 4, border: '1px solid #ddd' }}>
               <option value="">Tous les états</option>
               <option value="en_attente">En attente</option>
               <option value="confirmee">Confirmée</option>
               <option value="annulee">Annulée</option>
               <option value="terminee">Terminée</option>
             </select>
-            <button
-              onClick={() => setShowForm(!showForm)}
-              style={{ padding: '8px 16px', backgroundColor: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}
-            >
+            <button onClick={() => setShowForm(!showForm)}
+              style={{ padding: '8px 16px', backgroundColor: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
               {showForm ? 'Annuler' : '+ Nouvelle réservation'}
             </button>
           </div>
@@ -153,7 +124,7 @@ function Reservations() {
             {formErreur && <p style={{ color: 'red' }}>{formErreur}</p>}
             {formSucces && <p style={{ color: 'green' }}>{formSucces}</p>}
 
-            <div style={{ display: 'flex', gap: 0, marginBottom: 20, border: '1px solid #ddd', borderRadius: 6, overflow: 'hidden', width: 'fit-content' }}>
+            <div style={{ display: 'flex', marginBottom: 20, border: '1px solid #ddd', borderRadius: 6, overflow: 'hidden', width: 'fit-content' }}>
               <button type="button" onClick={() => setModeClient('existant')}
                 style={{ padding: '8px 20px', border: 'none', cursor: 'pointer', backgroundColor: modeClient === 'existant' ? '#2563eb' : 'white', color: modeClient === 'existant' ? 'white' : '#333' }}>
                 Client existant
@@ -172,45 +143,36 @@ function Reservations() {
                     <select value={form.id_client} onChange={e => setForm({ ...form, id_client: e.target.value })}
                       style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }}>
                       <option value="">-- Sélectionner un client --</option>
-                      {clients.map(c => (
-                        <option key={c.id_client} value={c.id_client}>{c.prenom} {c.nom} — {c.email}</option>
-                      ))}
+                      {clients.map(c => <option key={c.id_client} value={c.id_client}>{c.prenom} {c.nom} — {c.email}</option>)}
                     </select>
                   </div>
                 )}
 
-                {modeClient === 'nouveau' && (
-                  <>
-                    <div><label>Nom *</label><input value={nouveauClient.nom} onChange={e => setNouveauClient({ ...nouveauClient, nom: e.target.value })} style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} /></div>
-                    <div><label>Prénom *</label><input value={nouveauClient.prenom} onChange={e => setNouveauClient({ ...nouveauClient, prenom: e.target.value })} style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} /></div>
-                    <div><label>Email *</label><input type="email" value={nouveauClient.email} onChange={e => setNouveauClient({ ...nouveauClient, email: e.target.value })} style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} /></div>
-                    <div><label>Téléphone</label><input value={nouveauClient.telephone} onChange={e => setNouveauClient({ ...nouveauClient, telephone: e.target.value })} style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} /></div>
-                  </>
-                )}
+                {modeClient === 'nouveau' && (<>
+                  <div><label>Nom *</label><input value={nouveauClient.nom} onChange={e => setNouveauClient({ ...nouveauClient, nom: e.target.value })} style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} /></div>
+                  <div><label>Prénom *</label><input value={nouveauClient.prenom} onChange={e => setNouveauClient({ ...nouveauClient, prenom: e.target.value })} style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} /></div>
+                  <div><label>Email *</label><input type="email" value={nouveauClient.email} onChange={e => setNouveauClient({ ...nouveauClient, email: e.target.value })} style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} /></div>
+                  <div><label>Téléphone</label><input value={nouveauClient.telephone} onChange={e => setNouveauClient({ ...nouveauClient, telephone: e.target.value })} style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} /></div>
+                </>)}
 
                 <div>
                   <label>Chambre *</label>
                   <select value={form.id_chambre} onChange={e => setForm({ ...form, id_chambre: e.target.value })}
                     style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }}>
                     <option value="">-- Sélectionner --</option>
-                    {chambres.map(c => (
-                      <option key={c.id_chambre} value={c.id_chambre}>#{c.numero} — {c.nom_type} — {c.prix_base}€/nuit</option>
-                    ))}
+                    {chambres.map(c => <option key={c.id_chambre} value={c.id_chambre}>#{c.numero} — {c.nom_type} — {c.prix_base}€/nuit</option>)}
                   </select>
                 </div>
 
                 <div><label>Date d'arrivée *</label><input type="date" value={form.date_debut} onChange={e => setForm({ ...form, date_debut: e.target.value })} style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} /></div>
                 <div><label>Date de départ *</label><input type="date" value={form.date_fin} onChange={e => setForm({ ...form, date_fin: e.target.value })} style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} /></div>
-
                 <div style={{ gridColumn: '1 / -1' }}>
                   <label>Commentaire</label>
                   <textarea value={form.commentaire} onChange={e => setForm({ ...form, commentaire: e.target.value })}
                     style={{ display: 'block', width: '100%', padding: 8, marginTop: 4, height: 80 }} />
                 </div>
               </div>
-
-              <button type="submit"
-                style={{ marginTop: 16, padding: '8px 20px', backgroundColor: '#22c55e', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
+              <button type="submit" style={{ marginTop: 16, padding: '8px 20px', backgroundColor: '#22c55e', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
                 Créer la réservation
               </button>
             </form>

@@ -1,16 +1,13 @@
 import { useState, useEffect } from 'react'
 import Navbar from '../components/Navbar'
-
-const API_URL = import.meta.env.VITE_API_URL
+import { authFetch } from '../utils/fetchAuth'
 
 function Dashboard() {
   const [stats, setStats] = useState(null)
   const [erreur, setErreur] = useState('')
 
   useEffect(() => {
-    fetch(`${API_URL}/dashboard`, {
-      credentials: 'include'
-    })
+    authFetch('/dashboard')
       .then(res => res.json())
       .then(data => {
         if (data.success) setStats(data.data)

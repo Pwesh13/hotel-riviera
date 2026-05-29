@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import Navbar from '../components/Navbar'
-
-const API_URL = import.meta.env.VITE_API_URL
+import { authFetch } from '../utils/fetchAuth'
 
 function Chambres() {
   const [chambres, setChambres] = useState([])
@@ -9,9 +8,7 @@ function Chambres() {
   const [filtre, setFiltre] = useState('')
 
   useEffect(() => {
-    fetch(`${API_URL}/chambres`, {
-      credentials: 'include'
-    })
+    authFetch('/chambres')
       .then(res => res.json())
       .then(data => {
         if (data.success) setChambres(data.data)

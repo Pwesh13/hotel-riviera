@@ -8,23 +8,29 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    const token = localStorage.getItem('token')
+    if (!token) { setLoading(false); return }
+
     fetch(`${API_URL}/auth/me`, {
-      credentials: 'include'
+      headers: { 'Authorization': `Bearer ${token}` }
     })
       .then(res => res.json())
-      .then(data => {
-        if (data.success) setUser(data.data)
-      })
+      .then(data => { if (data.success) setUser(data.data) })
       .finally(() => setLoading(false))
   }, [])
 
-  const login = (userData) => setUser(userData)
+  const login = (userData, token) => {
+    localStorage.setItem('token', token)
+    setUser(userData)
+  }
 
   const logout = async () => {
+    const token = localStorage.getItem('token')
     await fetch(`${API_URL}/auth/logout`, {
       method: 'POST',
-      credentials: 'include'
+      headers: { 'Authorization': `Bearer ${token}` }
     })
+    localStorage.removeItem('token')
     setUser(null)
   }
 
