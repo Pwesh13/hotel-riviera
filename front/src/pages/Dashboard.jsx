@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react'
 import Navbar from '../components/Navbar'
-import { authFetch } from '../utils/fetchAuth'
 
 function Dashboard() {
   const [stats, setStats] = useState(null)
   const [erreur, setErreur] = useState('')
 
   useEffect(() => {
-    authFetch('/dashboard')
+    fetch('http://localhost/AP-HOTEL/api/dashboard', {
+      credentials: 'include'
+    })
       .then(res => res.json())
       .then(data => {
         if (data.success) setStats(data.data)
@@ -26,6 +27,7 @@ function Dashboard() {
         <h1>Tableau de bord</h1>
         <p>Aujourd'hui — {stats.date}</p>
 
+        {/* Statut des chambres */}
         <div style={{ display: 'flex', gap: 16, marginTop: 24 }}>
           <div style={{ padding: 24, backgroundColor: '#22c55e', color: 'white', borderRadius: 8, flex: 1 }}>
             <h2>{stats.chambres.disponible}</h2>
@@ -45,6 +47,7 @@ function Dashboard() {
           </div>
         </div>
 
+        {/* Arrivées du jour */}
         <h2 style={{ marginTop: 32 }}>Arrivées aujourd'hui ({stats.arrivees_aujourdhui.length})</h2>
         {stats.arrivees_aujourdhui.length === 0 ? (
           <p>Aucune arrivée aujourd'hui.</p>
@@ -73,6 +76,7 @@ function Dashboard() {
           </table>
         )}
 
+        {/* Réservations à venir */}
         <h2 style={{ marginTop: 32 }}>Réservations à venir (7 jours)</h2>
         {stats.reservations_a_venir.length === 0 ? (
           <p>Aucune réservation à venir.</p>

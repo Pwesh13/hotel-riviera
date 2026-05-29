@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import Navbar from '../components/Navbar'
-import { authFetch } from '../utils/fetchAuth'
 
 function Chambres() {
   const [chambres, setChambres] = useState([])
@@ -8,7 +7,9 @@ function Chambres() {
   const [filtre, setFiltre] = useState('')
 
   useEffect(() => {
-    authFetch('/chambres')
+    fetch('http://localhost/AP-HOTEL/api/chambres', {
+      credentials: 'include'
+    })
       .then(res => res.json())
       .then(data => {
         if (data.success) setChambres(data.data)

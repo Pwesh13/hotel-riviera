@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import Navbar from '../components/Navbar'
-import { authFetch } from '../utils/fetchAuth'
 
 function Clients() {
   const [clients, setClients] = useState([])
@@ -12,8 +11,11 @@ function Clients() {
   const [formSucces, setFormSucces] = useState('')
 
   const chargerClients = () => {
-    const url = recherche ? `/clients?search=${recherche}` : '/clients'
-    authFetch(url)
+    const url = recherche
+      ? `http://localhost/AP-HOTEL/api/clients?search=${recherche}`
+      : 'http://localhost/AP-HOTEL/api/clients'
+
+    fetch(url, { credentials: 'include' })
       .then(res => res.json())
       .then(data => {
         if (data.success) setClients(data.data)
@@ -31,8 +33,10 @@ function Clients() {
     setFormErreur('')
     setFormSucces('')
 
-    const res = await authFetch('/clients', {
+    const res = await fetch('http://localhost/AP-HOTEL/api/clients', {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(form)
     })
 
@@ -56,12 +60,15 @@ function Clients() {
       <div style={{ padding: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h1>Clients ({clients.length})</h1>
-          <button onClick={() => setShowForm(!showForm)}
-            style={{ padding: '8px 16px', backgroundColor: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
+          <button
+            onClick={() => setShowForm(!showForm)}
+            style={{ padding: '8px 16px', backgroundColor: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}
+          >
             {showForm ? 'Annuler' : '+ Nouveau client'}
           </button>
         </div>
 
+        {/* Formulaire création */}
         {showForm && (
           <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: 24, marginTop: 16 }}>
             <h2 style={{ marginBottom: 16 }}>Nouveau client</h2>
@@ -69,23 +76,50 @@ function Clients() {
             {formSucces && <p style={{ color: 'green' }}>{formSucces}</p>}
             <form onSubmit={handleSubmit}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                <div><label>Nom *</label><input value={form.nom} onChange={e => setForm({ ...form, nom: e.target.value })} style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} /></div>
-                <div><label>Prénom *</label><input value={form.prenom} onChange={e => setForm({ ...form, prenom: e.target.value })} style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} /></div>
-                <div><label>Email *</label><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} /></div>
-                <div><label>Téléphone</label><input value={form.telephone} onChange={e => setForm({ ...form, telephone: e.target.value })} style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} /></div>
-                <div style={{ gridColumn: '1 / -1' }}><label>Adresse</label><input value={form.adresse} onChange={e => setForm({ ...form, adresse: e.target.value })} style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} /></div>
+                <div>
+                  <label>Nom *</label>
+                  <input value={form.nom} onChange={e => setForm({ ...form, nom: e.target.value })}
+                    style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} />
+                </div>
+                <div>
+                  <label>Prénom *</label>
+                  <input value={form.prenom} onChange={e => setForm({ ...form, prenom: e.target.value })}
+                    style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} />
+                </div>
+                <div>
+                  <label>Email *</label>
+                  <input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })}
+                    style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} />
+                </div>
+                <div>
+                  <label>Téléphone</label>
+                  <input value={form.telephone} onChange={e => setForm({ ...form, telephone: e.target.value })}
+                    style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} />
+                </div>
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label>Adresse</label>
+                  <input value={form.adresse} onChange={e => setForm({ ...form, adresse: e.target.value })}
+                    style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }} />
+                </div>
               </div>
-              <button type="submit" style={{ marginTop: 16, padding: '8px 20px', backgroundColor: '#22c55e', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
+              <button type="submit"
+                style={{ marginTop: 16, padding: '8px 20px', backgroundColor: '#22c55e', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
                 Créer le client
               </button>
             </form>
           </div>
         )}
 
-        <input type="text" placeholder="Rechercher par nom, prénom ou email..."
-          value={recherche} onChange={e => setRecherche(e.target.value)}
-          style={{ width: '100%', padding: 10, marginTop: 24, marginBottom: 16, border: '1px solid #ddd', borderRadius: 4 }} />
+        {/* Barre de recherche */}
+        <input
+          type="text"
+          placeholder="Rechercher par nom, prénom ou email..."
+          value={recherche}
+          onChange={e => setRecherche(e.target.value)}
+          style={{ width: '100%', padding: 10, marginTop: 24, marginBottom: 16, border: '1px solid #ddd', borderRadius: 4 }}
+        />
 
+        {/* Tableau */}
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ backgroundColor: '#f1f5f9' }}>
