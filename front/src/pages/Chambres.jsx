@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react'
 import Navbar from '../components/Navbar'
 
+const API_URL = import.meta.env.VITE_API_URL
+
 function Chambres() {
   const [chambres, setChambres] = useState([])
   const [erreur, setErreur] = useState('')
   const [filtre, setFiltre] = useState('')
 
   useEffect(() => {
-    fetch('http://localhost/AP-HOTEL/api/chambres', {
+    fetch(`${API_URL}/chambres`, {
       credentials: 'include'
     })
       .then(res => res.json())

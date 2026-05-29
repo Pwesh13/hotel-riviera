@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
+const API_URL = import.meta.env.VITE_API_URL
+
 function Login() {
   const [login, setLogin] = useState('')
   const [mdp, setMdp] = useState('')
@@ -17,7 +19,7 @@ function Login() {
     setChargement(true)
 
     try {
-      const res = await fetch('http://localhost/AP-HOTEL/api/auth/login', {
+      const res = await fetch(`${API_URL}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

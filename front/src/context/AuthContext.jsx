@@ -1,14 +1,14 @@
 import { createContext, useState, useContext, useEffect } from 'react'
 
+const API_URL = import.meta.env.VITE_API_URL
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  // Au démarrage de l'app, on vérifie si une session existe déjà
   useEffect(() => {
-    fetch('http://localhost/AP-HOTEL/api/auth/me', {
+    fetch(`${API_URL}/auth/me`, {
       credentials: 'include'
     })
       .then(res => res.json())
@@ -21,7 +21,7 @@ export function AuthProvider({ children }) {
   const login = (userData) => setUser(userData)
 
   const logout = async () => {
-    await fetch('http://localhost/AP-HOTEL/api/auth/logout', {
+    await fetch(`${API_URL}/auth/logout`, {
       method: 'POST',
       credentials: 'include'
     })
@@ -37,7 +37,6 @@ export function AuthProvider({ children }) {
   )
 }
 
-// Hook personnalisé pour utiliser le contexte facilement
 export function useAuth() {
   return useContext(AuthContext)
 }

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import Navbar from '../components/Navbar'
 
+const API_URL = import.meta.env.VITE_API_URL
+
 function Clients() {
   const [clients, setClients] = useState([])
   const [erreur, setErreur] = useState('')
@@ -12,8 +14,8 @@ function Clients() {
 
   const chargerClients = () => {
     const url = recherche
-      ? `http://localhost/AP-HOTEL/api/clients?search=${recherche}`
-      : 'http://localhost/AP-HOTEL/api/clients'
+      ? `${API_URL}/clients?search=${recherche}`
+      : `${API_URL}/clients`
 
     fetch(url, { credentials: 'include' })
       .then(res => res.json())
@@ -33,7 +35,7 @@ function Clients() {
     setFormErreur('')
     setFormSucces('')
 
-    const res = await fetch('http://localhost/AP-HOTEL/api/clients', {
+    const res = await fetch(`${API_URL}/clients`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -68,7 +70,6 @@ function Clients() {
           </button>
         </div>
 
-        {/* Formulaire création */}
         {showForm && (
           <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: 24, marginTop: 16 }}>
             <h2 style={{ marginBottom: 16 }}>Nouveau client</h2>
@@ -110,7 +111,6 @@ function Clients() {
           </div>
         )}
 
-        {/* Barre de recherche */}
         <input
           type="text"
           placeholder="Rechercher par nom, prénom ou email..."
@@ -119,7 +119,6 @@ function Clients() {
           style={{ width: '100%', padding: 10, marginTop: 24, marginBottom: 16, border: '1px solid #ddd', borderRadius: 4 }}
         />
 
-        {/* Tableau */}
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ backgroundColor: '#f1f5f9' }}>
